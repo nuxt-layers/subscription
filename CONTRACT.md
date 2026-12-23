@@ -42,3 +42,24 @@ interface BookingSubscriptionFacet {
 ```
 
 entitlement.evaluate / allocation.manage / allocation.read; source owns agreement, periods, licensed quantity and allocations. Exact scoped beneficiary, key, unit, period and revision required; current entitlement is not IAM permission or a reserved unit. Reserve/convert only through owner under pool revision; release only exact commitment. No Booking-derived subscription entitlement, double count or quota counter. Unknown, insufficient or expired coverage refuses dependent confirmation; reconcile using same operation and allocation read-back. Verify entitlement withdrawal, concurrent allocation, duplicate and compensation.
+
+## Storage commercial allowance facet (compatibility 1)
+
+The existing entitlement evaluation is the authority; the following bounded read projection does not reserve actual bytes, modify agreement terms, invent unlimited entitlement or introduce generic quota storage. Storage admission consumes this independently obtained fact. Types below are namespaced to avoid altering the Booking facet.
+
+```ts
+namespace StorageAllowanceFacetV1 {
+ export type Scope = {kind:'tenant';installationId:ID;tenantId:ID} |
+  {kind:'group';installationId:ID;tenantId:ID;groupId:ID} |
+  {kind:'consumer';installationId:ID;tenantId:ID;groupId:ID;consumer:string;dataRegion:ID}
+ export type Limit = string // canonical non-negative decimal integer or literal unlimited
+ export type Allowance = {scope:Scope;bytesLimit:Limit;objectsLimit:Limit;revision:string;
+  validFrom:Instant;validUntil:Instant;authorityRef:ID;exceptionRef?:ID;revoked:boolean}
+ export interface Service {
+  resolveStorageAllowance(c:Context,input:{agreement:Ref;beneficiary:Ref;scope:Scope;byteBenefitKey:string;
+   objectBenefitKey:string;at:Instant}):Promise<QueryResult<Allowance>>
+ }
+}
+```
+
+Tenant/group/consumer scope must match the authenticated Context, exact eligible beneficiary and accepted agreement; use both approved benefit keys with units bytes and objects respectively, current compatible primary/supplement terms, restrictions and exceptions. Only explicit unlimited terms map to unlimited; absent, contradictory, stale, unqualified or unit mismatch returns unknown/refused, not zero or unlimited. Revoked facts never authorise admission. Revision names the immutable commercial qualification including constituent terms, expiry is earliest material boundary. On verified result return opaque authorityRef resolving to scoped immutable qualification; currentness checks use exact reference and revision against current source state. Do not treat Subscription as owner of the installation's physical cap or a non-commercial source policy: installation operator/source independently supplies those facts, and all applicable scopes are intersected by Storage. Consumer scoped limits only where the agreement actually defines them. No reverse Storage call or commercial mutation by Storage. Existing Booking signatures retained.
