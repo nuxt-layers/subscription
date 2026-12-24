@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "artefact": "subscription",
+  "requirements": [
+    {
+      "id": "application-database",
+      "kind": "postgresql",
+      "port": "pool",
+      "contract": "CONTRACT.md",
+      "compatibility": "Application PostgreSQL 18; pg-compatible scoped owner pool; subscription schema version 1; separate migration, runtime and diagnostic identities, row-level isolation, independent backup and restore (DB-01).",
+      "optional": false,
+      "failureBehavior": "Refuse affected reads and mutations on absent or incompatible storage, preserve unknown-operation identity, no memory fallback."
+    },
+    {
+      "id": "utc-assurance",
+      "kind": "utc-assurance",
+      "port": "qualifyTime",
+      "contract": "CONTRACT.md",
+      "compatibility": "Host-qualified current UTC assurance with exact installation, observation, validity, reference and consumer-approved evidence; Clock calendar/time semantics; UTC-01.",
+      "optional": false,
+      "failureBehavior": "Fail closed on time-dependent grants, changes, renewals and disposal; preserve rights intake and qualified uncertainty."
+    }
+  ]
+}
