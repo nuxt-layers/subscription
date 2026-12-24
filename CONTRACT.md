@@ -25,22 +25,35 @@ export interface TimeAssurance {status:'qualified'|'degraded'|'unknown';installa
 // Each binding is an owner-published public service, not a generic invoke callback.
 // The provider-specific signature is taken from its root contract; unqualified facets
 // cannot be bound. The catalogue makes mode admission and absence explicit.
+// Identity, Authentication and Configuration are documented Nuxt server functions,
+// not private module imports. The owning public declarations are the type authority.
+export interface IdentityFunctions {
+ getIdentityStandingQuery(context:unknown): {
+  standing(principalId:import('@nuxt-layers/identity/contracts').Id, scope:import('@nuxt-layers/identity/contracts').Scope, options:import('@nuxt-layers/identity/contracts').Consistency): Promise<import('@nuxt-layers/identity/contracts').Result<{principalId:import('@nuxt-layers/identity/contracts').Id;kind:import('@nuxt-layers/identity/contracts').IdentityKind;standing:import('@nuxt-layers/identity/contracts').Standing;restrictions:import('@nuxt-layers/identity/contracts').ReasonCode[]}|null>>
+ }
+ getIdentityGovernanceFacts(context:unknown): {
+  appointment(input:{scope:import('@nuxt-layers/identity/contracts').Scope;principalId:import('@nuxt-layers/identity/contracts').Id}):Promise<import('@nuxt-layers/identity/contracts').Result<{eligible:boolean;owner:boolean;ownerCount:number;restrictions:import('@nuxt-layers/identity/contracts').ReasonCode[]}>>
+ }
+}
+export interface AuthenticationFunctions {
+ requireAuthenticatedPrincipal(event:unknown,requirement?:import('@nuxt-layers/authentication/contracts').AuthenticationRequirement):Promise<import('@nuxt-layers/authentication/contracts').AuthenticatedPrincipal>
+}
 export interface ProviderBinding<Service = object> {
  service:Service; compatibilityVersion:string; contractRevision:string
 }
 export interface SubscriptionProviders {
  clock:ProviderBinding<ReturnType<typeof import('@nuxt-layers/clock/core').createClock>>; uuidGenerator:ProviderBinding<Pick<typeof import('@nuxt-layers/uuid-generator'),'generateUuid'|'validateUuid'>>; errorNormalisation:ProviderBinding<Pick<typeof import('@nuxt-layers/error-normalisation'),'normaliseError'>>
- identity:ProviderBinding; authentication:ProviderBinding; authorisation:ProviderBinding<Pick<import('@nuxt-layers/authorisation/contracts').AuthorisationService,'decide'>>
- party:ProviderBinding<SubscriptionPartyFacetV1.Service>; legalCompliance:ProviderBinding; privacy:ProviderBinding<Pick<import('@nuxt-layers/privacy/contracts').PrivacyService<unknown>,'resolveDisclosure'|'resolveRetention'>>
+ identity:ProviderBinding<IdentityFunctions>; authentication:ProviderBinding<AuthenticationFunctions>; authorisation:ProviderBinding<Pick<import('@nuxt-layers/authorisation/core').AuthorisationService,'authorise'>>
+ party:ProviderBinding<SubscriptionPartyFacetV1.Service>; legalCompliance:ProviderBinding<import('@nuxt-layers/legal-compliance').LegalCompliance<unknown>>; privacy:ProviderBinding<Pick<import('@nuxt-layers/privacy').PrivacyService<unknown>,'resolveDisclosure'|'resolveRetention'>>
  configuration:ProviderBinding; audit:ProviderBinding<Pick<import('@nuxt-layers/audit').Audit<unknown>,'submit'>>; logging:ProviderBinding
- messageQueue:ProviderBinding; scheduler:ProviderBinding; notifications:ProviderBinding<SubscriptionNotificationsFacetV1.Service>
+ messageQueue:ProviderBinding<Pick<import('@nuxt-layers/message-queue/server').MqService<unknown>,'handoff'|'reconcileCustody'>>; scheduler:ProviderBinding<Pick<import('@nuxt-layers/scheduler/core').SchedulerRuntime,'service'|'worker'>>; notifications:ProviderBinding<SubscriptionNotificationsFacetV1.Service>
  pricing?:ProviderBinding<SubscriptionPricingFacetV1.Service>; billing?:ProviderBinding<Pick<import('@nuxt-layers/billing/contracts').BillingService,'assessCharge'|'finaliseCharge'|'getCharge'|'receiveEvidence'>>; paymentGateway?:ProviderBinding<SubscriptionPaymentGatewayFacetV1.Service>
- accounting?:ProviderBinding; invoice?:ProviderBinding<SubscriptionInvoiceFacetV1.Service>; checkout?:ProviderBinding<SubscriptionCheckoutFacetV1.Service>
+ accounting?:ProviderBinding<Awaited<ReturnType<typeof import('@nuxt-layers/accounting/server').createAccounting>>['service']>; invoice?:ProviderBinding<SubscriptionInvoiceFacetV1.Service>; checkout?:ProviderBinding<SubscriptionCheckoutFacetV1.Service>
  order?:ProviderBinding<SubscriptionOrderFacetV1.Service>; product?:ProviderBinding<SubscriptionProductFacetV1.Service>; membership?:ProviderBinding<SubscriptionMembershipFacetV1.Service>
- integrations?:ProviderBinding<SubscriptionIntegrationsFacetV1.Service>; policy?:ProviderBinding<Pick<import('@nuxt-layers/policy/contracts').PolicyService<unknown>,'registerDefinitions'|'resolvePolicy'|'evaluatePolicy'>>; workflow?:ProviderBinding
- cryptographic?:ProviderBinding<Pick<typeof import('@nuxt-layers/cryptographic'),'generateDigest'|'validateProfile'>>; storage?:ProviderBinding; search?:ProviderBinding<SubscriptionSearchFacetV1.Service>
- observability?:ProviderBinding; caching?:ProviderBinding<import('@nuxt-layers/caching/contracts').CachingService>; themeManager?:ProviderBinding
- ui?:ProviderBinding; help?:ProviderBinding<import('@nuxt-layers/help').HelpService>; localisation?:ProviderBinding
+ integrations?:ProviderBinding<SubscriptionIntegrationsFacetV1.Service>; policy?:ProviderBinding<Pick<import('@nuxt-layers/policy').PolicyService<unknown>,'registerDefinitions'|'resolvePolicy'|'evaluatePolicy'>>; workflow?:ProviderBinding
+ cryptographic?:ProviderBinding<Pick<typeof import('@nuxt-layers/cryptographic'),'generateDigest'|'validateProfile'>>; storage?:ProviderBinding<Pick<import('@nuxt-layers/storage/contracts').StorageService,'usage'|'operationStatus'>>; search?:ProviderBinding<SubscriptionSearchFacetV1.Service>
+ observability?:ProviderBinding<Pick<import('@nuxt-layers/observability/contracts').Observability,'submitTelemetry'|'submitSourceHealth'|'getReceipt'>>; caching?:ProviderBinding<import('@nuxt-layers/caching/contracts').CachingService>; themeManager?:ProviderBinding
+ ui?:ProviderBinding; help?:ProviderBinding<import('@nuxt-layers/help').HelpService>; localisation?:ProviderBinding<Pick<Awaited<ReturnType<typeof import('@nuxt-layers/localisation').createLocalisation>>,'requestTranslation'|'resolveTranslation'>>
 }
 export interface SubscriptionComposition {
  installationId:string
