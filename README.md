@@ -10,7 +10,7 @@ Target package: `@nuxt-layers/subscription`. Host composition supplies scoped Po
 
 ## Status
 
-Contract preparation only. There is no established package manifest, operational implementation, release or verified integration. Do not install or deploy this repository as a working capability. The target contract and accepted conceptual design are the build basis; provider publication/reconciliation is still required.
+Contract preparation only. There is no established package manifest, operational implementation, release or verified integration. Do not install or deploy this repository as a working capability. The target contract and accepted conceptual design are the build basis; the provider interfaces are reconciled through their published target facets or conceptual record. Membership is conceptual-only; selected providers must still be implemented and qualified before operational activation.
 
 - [Contract](CONTRACT.md)
 - [Resources](RESOURCES.md)
