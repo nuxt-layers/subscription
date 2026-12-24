@@ -1,0 +1,421 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/subscription",
+  "version": "1.0.0-target",
+  "classification": "domain",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Subscription",
+      "contractVersion": "1",
+      "interfaces": [
+        "plan-definition",
+        "subscription-agreement",
+        "subscription-lifecycle",
+        "entitlement-decision",
+        "licensed-allocation",
+        "subscription-queries",
+        "subscription-preview",
+        "subscription-http",
+        "subscription-events",
+        "subscription-tasks",
+        "subscription-evidence",
+        "subscription-migration",
+        "subscription-report-source",
+        "subscription-portability",
+        "subscription-settings",
+        "subscription-errors",
+        "subscription-health",
+        "subscription-presentation",
+        "help-resources",
+        "internationalisation-resources"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "Clock",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "current-time",
+        "calendar-periods",
+        "temporal-arithmetic",
+        "temporal-validation",
+        "time-zone-interpretation"
+      ],
+      "purpose": "Qualified current decisions and deadlines; Term calculation and renewal; Effective terms, notices, expiry; Temporal input and validity; Contractual civil recurrence"
+    },
+    {
+      "capability": "UuidGenerator",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "generate-uuid",
+        "validate-uuid"
+      ],
+      "purpose": "Owned record identities; Owned identifier validation"
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "All public outcomes"
+    },
+    {
+      "capability": "Identity",
+      "contractVersion": "2",
+      "optional": false,
+      "interfaces": [
+        "standing-query",
+        "governance-facts"
+      ],
+      "purpose": "Protected operations and licensed principals; Contracting and beneficiary scope"
+    },
+    {
+      "capability": "Authentication",
+      "contractVersion": "2",
+      "optional": false,
+      "interfaces": [
+        "authentication-assertion",
+        "reauthentication"
+      ],
+      "purpose": "Protected user and service authority; Risk-appropriate assurance"
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "5",
+      "optional": false,
+      "interfaces": [
+        "access-decision"
+      ],
+      "purpose": "Protected operations"
+    },
+    {
+      "capability": "Party",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "party-reference",
+        "representation-evidence"
+      ],
+      "purpose": "Contracting, payer and beneficiary; Acceptance and material changes"
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "qualified-constraint",
+        "hold-instruction",
+        "privacy-custodian"
+      ],
+      "purpose": "Lawful agreement and rights lifecycle; Applicable record preservation and hold receipt; Lawful disposition of Subscription-owned records"
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "disclosure-constraint",
+        "retention-coordination"
+      ],
+      "purpose": "Protected reads, export and disclosure; Preservation and disposition"
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "2",
+      "optional": false,
+      "interfaces": [
+        "setting-declaration",
+        "effective-settings"
+      ],
+      "purpose": "Operational setting definitions; Operational modes and bounds"
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "evidence-intake"
+      ],
+      "purpose": "Accountable evidence"
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "diagnostic-intake"
+      ],
+      "purpose": "Operational diagnostics"
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "message-handoff"
+      ],
+      "purpose": "Durable committed event relay"
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "schedule-registration",
+        "occurrence-dispatch"
+      ],
+      "purpose": "Recurring and due lifecycle actions; Durable task activation"
+    },
+    {
+      "capability": "Notifications",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": false,
+      "interfaces": [
+        "notice-intake",
+        "delivery-status"
+      ],
+      "purpose": "Required lifecycle and legal notices; Notice evidence and reconciliation"
+    },
+    {
+      "capability": "Pricing",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "quote",
+        "price-decision"
+      ],
+      "purpose": "Paid native terms; Paid native terms and changes"
+    },
+    {
+      "capability": "Billing",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "charge-assessment",
+        "charge-lifecycle"
+      ],
+      "purpose": "Paid native term and charge-affecting change; Paid renewal and adjustments"
+    },
+    {
+      "capability": "PaymentGateway",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "payment-initiation",
+        "payment-reconciliation",
+        "payment-refund"
+      ],
+      "purpose": "Selected payment collection; Selected payment-backed arrangements; Selected payment remedy"
+    },
+    {
+      "capability": "Accounting",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "bank-reconciliation",
+        "authority-reconciliation"
+      ],
+      "purpose": "Selected offline arrangements; Selected credit/offline financial evidence"
+    },
+    {
+      "capability": "Invoice",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "document-settlement-status"
+      ],
+      "purpose": "Selected document-linked workflow"
+    },
+    {
+      "capability": "Checkout",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "purchase-confirmation",
+        "checkout-result"
+      ],
+      "purpose": "Selected direct checkout; Selected checkout reconciliation"
+    },
+    {
+      "capability": "Order",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "order-acceptance"
+      ],
+      "purpose": "Selected order-driven enrolment"
+    },
+    {
+      "capability": "Product",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "product-query"
+      ],
+      "purpose": "Selected product-backed offering"
+    },
+    {
+      "capability": "Membership",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "membership-standing"
+      ],
+      "purpose": "Selected membership-conditioned plan"
+    },
+    {
+      "capability": "Integrations",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "provider-operation",
+        "callback-intake",
+        "synchronisation"
+      ],
+      "purpose": "External agreement mode; External agreement mode; External agreement mode"
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "procedure-requirement-evidence",
+        "approval-outcome",
+        "approval-case"
+      ],
+      "purpose": "Binding procedural condition; Binding procedural condition; Binding procedure execution"
+    },
+    {
+      "capability": "Storage",
+      "contractVersion": "2",
+      "optional": true,
+      "interfaces": [
+        "quota-admission",
+        "storage-usage"
+      ],
+      "purpose": "Selected storage allowance enforcement; Selected storage usage comparison"
+    },
+    {
+      "capability": "Search",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "source-registration",
+        "index-projection"
+      ],
+      "purpose": "Optional discovery contribution; Optional discovery contribution"
+    },
+    {
+      "capability": "Observability",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "signal-intake"
+      ],
+      "purpose": "Optional aggregated monitoring"
+    },
+    {
+      "capability": "Caching",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "cache-read",
+        "cache-write",
+        "cache-invalidation"
+      ],
+      "purpose": "Optional public plan caching; Optional public plan caching; Optional public plan caching"
+    },
+    {
+      "capability": "ThemeManager",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "Optional presentation mode"
+    },
+    {
+      "capability": "Ui",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "component-library"
+      ],
+      "purpose": "Optional presentation mode"
+    },
+    {
+      "capability": "Help",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "interfaces": [
+        "contextual-help"
+      ],
+      "purpose": "Optional contextual help presentation"
+    },
+    {
+      "capability": "Localisation",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "translation-request"
+      ],
+      "purpose": "Selected legal-content translation"
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "control-evidence"
+      ],
+      "purpose": "Mapped applicable legal obligation"
+    },
+    {
+      "capability": "Cryptographic",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "content-digests",
+        "cryptographic-profiles"
+      ],
+      "purpose": "Binding procedure evidence; Binding procedure evidence"
+    },
+    {
+      "capability": "Policy",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "policy-definition-intake",
+        "policy-evaluation"
+      ],
+      "purpose": "Applicable governed policy; Applicable governed policy"
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./contracts",
+    "./nuxt",
+    "./migrations",
+    "./testing"
+  ]
+}
