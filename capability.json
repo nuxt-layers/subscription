@@ -47,7 +47,7 @@
       "purpose": "Qualified current decisions and deadlines; Term calculation and renewal; Effective terms, notices, expiry; Temporal input and validity; Contractual civil recurrence"
     },
     {
-      "capability": "UuidGenerator",
+      "capability": "UUIDGenerator",
       "contractVersion": "1",
       "optional": false,
       "interfaces": [
