@@ -334,8 +334,7 @@
     },
     {
       "capability": "ThemeManager",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "1",
       "optional": true,
       "interfaces": [
         "effective-theme"
