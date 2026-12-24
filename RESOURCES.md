@@ -33,7 +33,7 @@ Normative. Links follow the latest accepted revision on each default branch; no 
 | Infrastructure catalogue | Selected deployment resources and connection/acceptance manifests | [infrastructure.json](https://github.com/nuxt-layers/infrastructure/blob/master/infrastructure.json) |
 | Adopted external specifications | Approved editions and applicability of ASVS 5, WCAG 2.2 AA, RFC 9457, RFC 3339, ISO 4217, BCP 47 and applicable legal references | [Architecture resources](https://github.com/nuxt-layers/architecture/blob/master/RESOURCES.md) |
 
-The approved design and Legal Compliance's qualified constraints govern applicable UK/EU consumer-law, notice, cooling-off, consent and remedy requirements; the repository does not assert legal compliance, invent legal deadlines or determine applicability. Provider public contracts are identified in CONTRACT.md's provider register. Where unavailable, the named approved conceptual record establishes the required semantic relationship, pending owner publication.
+The approved design and Legal Compliance's qualified constraints govern applicable UK/EU consumer-law, notice, cooling-off, consent and remedy requirements; the repository does not assert legal compliance, invent legal deadlines or determine applicability. Provider public contracts are identified in CONTRACT.md's provider register. Membership has no published repository; its approved conceptual record defines the qualified standing projection. The registry specifies bounded owner-side interfaces for the Subscription use case; other consumers use their own owning contracts. Help resource compatibility is pinned to a reviewed revision where no numeric version is published.
 
 ## Shared repository resources
 
