@@ -96,8 +96,7 @@
     },
     {
       "capability": "Party",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "1",
       "optional": false,
       "interfaces": [
         "party-reference",
@@ -175,8 +174,7 @@
     },
     {
       "capability": "Notifications",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "1",
       "optional": false,
       "interfaces": [
         "notice-intake",
@@ -186,8 +184,7 @@
     },
     {
       "capability": "Pricing",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "1",
       "optional": true,
       "interfaces": [
         "quote",
@@ -207,8 +204,7 @@
     },
     {
       "capability": "PaymentGateway",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "1",
       "optional": true,
       "interfaces": [
         "payment-initiation",
@@ -229,8 +225,7 @@
     },
     {
       "capability": "Invoice",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "1",
       "optional": true,
       "interfaces": [
         "document-settlement-status"
@@ -239,8 +234,7 @@
     },
     {
       "capability": "Checkout",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "1",
       "optional": true,
       "interfaces": [
         "purchase-confirmation",
@@ -250,8 +244,7 @@
     },
     {
       "capability": "Order",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "1",
       "optional": true,
       "interfaces": [
         "order-acceptance"
@@ -260,8 +253,7 @@
     },
     {
       "capability": "Product",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "1",
       "optional": true,
       "interfaces": [
         "product-query"
@@ -280,8 +272,7 @@
     },
     {
       "capability": "Integrations",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "1",
       "optional": true,
       "interfaces": [
         "provider-operation",
@@ -313,8 +304,7 @@
     },
     {
       "capability": "Search",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "1",
       "optional": true,
       "interfaces": [
         "source-registration",
@@ -354,8 +344,7 @@
     },
     {
       "capability": "Ui",
-      "contractVersion": null,
-      "contractStatus": "unpublished",
+      "contractVersion": "1",
       "optional": true,
       "interfaces": [
         "component-library"
