@@ -29,18 +29,18 @@ export interface ProviderBinding<Service = object> {
  service:Service; compatibilityVersion:string; contractRevision:string
 }
 export interface SubscriptionProviders {
- clock:ProviderBinding; uuidGenerator:ProviderBinding; errorNormalisation:ProviderBinding
- identity:ProviderBinding; authentication:ProviderBinding; authorisation:ProviderBinding
- party:ProviderBinding; legalCompliance:ProviderBinding; privacy:ProviderBinding
- configuration:ProviderBinding; audit:ProviderBinding; logging:ProviderBinding
- messageQueue:ProviderBinding; scheduler:ProviderBinding; notifications:ProviderBinding
- pricing?:ProviderBinding; billing?:ProviderBinding; paymentGateway?:ProviderBinding
- accounting?:ProviderBinding; invoice?:ProviderBinding; checkout?:ProviderBinding
- order?:ProviderBinding; product?:ProviderBinding; membership?:ProviderBinding
- integrations?:ProviderBinding; policy?:ProviderBinding; workflow?:ProviderBinding
- cryptographic?:ProviderBinding; storage?:ProviderBinding; search?:ProviderBinding
- observability?:ProviderBinding; caching?:ProviderBinding; themeManager?:ProviderBinding
- ui?:ProviderBinding; help?:ProviderBinding; localisation?:ProviderBinding
+ clock:ProviderBinding<ReturnType<typeof import('@nuxt-layers/clock/core').createClock>>; uuidGenerator:ProviderBinding<Pick<typeof import('@nuxt-layers/uuid-generator'),'generateUuid'|'validateUuid'>>; errorNormalisation:ProviderBinding<Pick<typeof import('@nuxt-layers/error-normalisation'),'normaliseError'>>
+ identity:ProviderBinding; authentication:ProviderBinding; authorisation:ProviderBinding<Pick<import('@nuxt-layers/authorisation/contracts').AuthorisationService,'decide'>>
+ party:ProviderBinding<SubscriptionPartyFacetV1.Service>; legalCompliance:ProviderBinding; privacy:ProviderBinding<Pick<import('@nuxt-layers/privacy/contracts').PrivacyService<unknown>,'resolveDisclosure'|'resolveRetention'>>
+ configuration:ProviderBinding; audit:ProviderBinding<Pick<import('@nuxt-layers/audit').Audit<unknown>,'submit'>>; logging:ProviderBinding
+ messageQueue:ProviderBinding; scheduler:ProviderBinding; notifications:ProviderBinding<SubscriptionNotificationsFacetV1.Service>
+ pricing?:ProviderBinding<SubscriptionPricingFacetV1.Service>; billing?:ProviderBinding<Pick<import('@nuxt-layers/billing/contracts').BillingService,'assessCharge'|'finaliseCharge'|'getCharge'|'receiveEvidence'>>; paymentGateway?:ProviderBinding<SubscriptionPaymentGatewayFacetV1.Service>
+ accounting?:ProviderBinding; invoice?:ProviderBinding<SubscriptionInvoiceFacetV1.Service>; checkout?:ProviderBinding<SubscriptionCheckoutFacetV1.Service>
+ order?:ProviderBinding<SubscriptionOrderFacetV1.Service>; product?:ProviderBinding<SubscriptionProductFacetV1.Service>; membership?:ProviderBinding<SubscriptionMembershipFacetV1.Service>
+ integrations?:ProviderBinding<SubscriptionIntegrationsFacetV1.Service>; policy?:ProviderBinding<Pick<import('@nuxt-layers/policy/contracts').PolicyService<unknown>,'registerDefinitions'|'resolvePolicy'|'evaluatePolicy'>>; workflow?:ProviderBinding
+ cryptographic?:ProviderBinding<Pick<typeof import('@nuxt-layers/cryptographic'),'generateDigest'|'validateProfile'>>; storage?:ProviderBinding; search?:ProviderBinding<SubscriptionSearchFacetV1.Service>
+ observability?:ProviderBinding; caching?:ProviderBinding<import('@nuxt-layers/caching/contracts').CachingService>; themeManager?:ProviderBinding
+ ui?:ProviderBinding; help?:ProviderBinding<import('@nuxt-layers/help').HelpService>; localisation?:ProviderBinding
 }
 export interface SubscriptionComposition {
  installationId:string
@@ -65,7 +65,7 @@ export function createSubscription(options:SubscriptionComposition):Promise<Subs
 export function migrateSubscription(input:{pool:Pool;runtimeRole:string}):Promise<{applied:readonly string[];schemaVersion:number}>
 ```
 
-The host selects the published source contract bindings in the provider table below; the owner supplies reusable adaptation from sanctioned provider types and their semantic guarantees. `SubscriptionProviders` is a named binding catalogue for the exact required and selected optional provider services listed below, not a global locator or an arbitrary callback to implement Subscription rules. Actual provider type imports/structural signatures require outstanding contract reconciliation; no unknown provider type may become an operational fallback. Use owner-local migration role (schema version 1, schema subscription), no runtime DDL or bypass role. Composition example (target, not executed):
+The host selects the published source contract bindings in the provider table below; the owner supplies reusable adaptation from sanctioned provider types and their semantic guarantees. `SubscriptionProviders` is a named binding catalogue for the exact required and selected optional provider services listed below, not a global locator or an arbitrary callback to implement Subscription rules. Provider bindings with a specified structural facet must conform to that exact owner projection. The remaining source-owned services use the documented public entry points and operation signatures in the provider register; no generic invoke, private import or unknown provider type may become an operational fallback. Use owner-local migration role (schema version 1, schema subscription), no runtime DDL or bypass role. Composition example (target, not executed):
 
 ```ts
 import { createSubscription } from '@nuxt-layers/subscription'
@@ -244,7 +244,7 @@ Infrastructure: apply ADR-0012 DEP-01–08 and the [Infrastructure specification
 
 ### Provider binding and reconciliation register
 
-The following are source-owned interfaces, not new provider APIs or import edges. Version means target compatibility where identified, not release or verified availability. `Unpublished` means the required complete surface or an explicit compatibility version has not been published; a narrow target facet does not qualify a different operation. For missing contracts the cited approved conceptual record defines the semantic requirement, not an invented method signature. Required providers are an activation gate; conditional providers are mandatory when the feature is selected. Each call binds exact installation, owner/beneficiary scope, purpose, current authority, source revision, evidence validity and deadline. Unknown, refusal, missing or incompatible facts deny the affected effect or preserve qualified work; no manufactured default. All source changes are reconciled before dependent effects. Provider-owned signatures remain authoritative.
+The following are source-owned interfaces, not new provider APIs or import edges. Version means target compatibility where identified, not release or verified availability. A bounded v1 facet qualifies only the listed Subscription interactions after its owning PR is accepted. `Unpublished` denotes a missing published compatibility declaration; conceptual-only Membership is an explicit optional admission constraint. For missing contracts the cited approved conceptual record defines the semantic requirement, not an invented method signature. Required providers are an activation gate; conditional providers are mandatory when the feature is selected. Each call binds exact installation, owner/beneficiary scope, purpose, current authority, source revision, evidence validity and deadline. Unknown, refusal, missing or incompatible facts deny the affected effect or preserve qualified work; no manufactured default. All source changes are reconciled before dependent effects. Provider-owned signatures remain authoritative.
 
 | Provider / required interfaces | Availability / compatibility | Subscription binding and remaining qualification |
 |---|---|---|
@@ -254,7 +254,7 @@ The following are source-owned interfaces, not new provider APIs or import edges
 | [identity CONTRACT](https://github.com/nuxt-layers/identity/blob/master/CONTRACT.md): `standing-query` (required), `governance-facts` (required) | Target 2 | Trusted standing and governance facts, target v2; preserve exact installation/tenant/group and current source revision.   |
 | [authentication CONTRACT](https://github.com/nuxt-layers/authentication/blob/master/CONTRACT.md): `authentication-assertion` (required), `reauthentication` (required) | Target 2 | requireAuthenticatedPrincipal(event, requirement) and reauthentication; require exact operation recency/assurance.   |
 | [authorisation CONTRACT](https://github.com/nuxt-layers/authorisation/blob/master/CONTRACT.md): `access-decision` (required) | Target 5 | Independent access-decision target v5; verify current scoped permission before commercial result; never recursively require that same entitlement.   |
-| [party design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/party/capability-record.md): `party-reference` (required), `representation-evidence` (required) | Unpublished / incomplete | Qualified counterparties; Verified representation   |
+| [party CONTRACT](https://github.com/nuxt-layers/party/blob/master/CONTRACT.md): `party-reference` (required), `representation-evidence` (required) | Target facet 1 (owner PR) | SubscriptionPartyFacetV1.Service: Read permitted party facts only; no identity authentication or authorisation substitution. Representation must bind the exact representative, principal, scope, action and resource, effective interval and current mandate revision. A verified negative is distinct from unknown; direct action still needs independently qualified authority. Use records:view and representations:view; never return restricted-details without its separate permission. |
 | [legal-compliance CONTRACT](https://github.com/nuxt-layers/legal-compliance/blob/master/CONTRACT.md): `qualified-constraint` (required), `hold-instruction` (required), `privacy-custodian` (required), `control-evidence` (conditional) | Target 1 | getQualifiedConstraints, recordControlReceipt, recordHoldReceipt, reserveDisposition, admitDisposition, recordDispositionReceipt; preserve independent qualified applicability and fence.  Where no mapped requirement is confirmed, retain native source evidence; required mapped receipt remains pending or affected prior evidence gate refuses. |
 | [privacy CONTRACT](https://github.com/nuxt-layers/privacy/blob/master/CONTRACT.md): `disclosure-constraint` (required), `retention-coordination` (required) | Target 1 | Disclosure/retention contracts: resolve exact purpose, recipient, current scope and disposition; no consent inference.   |
 | [configuration CONTRACT](https://github.com/nuxt-layers/configuration/blob/master/CONTRACT.md): `setting-declaration` (required), `effective-settings` (required) | Target 2 | Setting declarations and effective-settings v2; bind exact effective revision, permitted values, provenance and validity; missing fails closed.   |
@@ -262,20 +262,20 @@ The following are source-owned interfaces, not new provider APIs or import edges
 | [logging CONTRACT](https://github.com/nuxt-layers/logging/blob/master/CONTRACT.md): `diagnostic-intake` (required) | Target 1 | submit / submitDurable / getReceipt; registered versioned diagnostic input and producer context; no Audit substitution. Diagnostic intake target exists; broader contract labelled incomplete  |
 | [message-queue CONTRACT](https://github.com/nuxt-layers/message-queue/blob/master/CONTRACT.md): `message-handoff` (required) | Target 1 | Committed source event custody/handoff, stable source ID/claim, reconcile exact handoff receipt; no mutation on delivery.   |
 | [scheduler CONTRACT](https://github.com/nuxt-layers/scheduler/blob/master/CONTRACT.md): `schedule-registration` (required), `occurrence-dispatch` (required) | Target 1 | Register declared handlers and accept exact occurrence/lease with source authority; no second scheduler.   |
-| [notifications CONTRACT](https://github.com/nuxt-layers/notifications/blob/master/CONTRACT.md): `notice-intake` (required), `delivery-status` (required) | Unpublished / incomplete | Qualified notice intake and delivery-status only on exact applicable compatible authority/channel, deadlines and receipt requirements. Privacy-specific notice facet and legacy candidate; Subscription notice deadline, durable-medium and receipt mapping not established  |
-| [pricing design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/pricing/capability-record.md): `quote` (conditional), `price-decision` (conditional) | Unpublished / incomplete | Qualified quote; Qualified price reference  Free mode remains available; paid quoting disabled. Free mode remains available; affected paid changes disabled. |
+| [notifications CONTRACT](https://github.com/nuxt-layers/notifications/blob/master/CONTRACT.md): `notice-intake` (required), `delivery-status` (required) | Target facet 1 (owner PR) | SubscriptionNotificationsFacetV1.Service: Requires submit, status.read or scoped inbox.read, evidence.read. Subscription owns applicable notice requirement, lawful content, recipient authority and deadline; Notifications owns delivery and qualified evidence. Medium constraint is binding, no unauthorised fallback. Accepted custody, sent, delivered and proven human receipt are distinct; delivered alone does not establish legal receipt or a compliant durable medium. Unknown send must be reconciled, never blindly repeated; expired unsent work is not delivered. |
+| [pricing CONTRACT](https://github.com/nuxt-layers/pricing/blob/master/CONTRACT.md): `quote` (conditional), `price-decision` (conditional) | Target facet 1 (owner PR) | SubscriptionPricingFacetV1.Service: Use quotes:issue (firm additionally quotes:issue_firm), quotes:view or quotes:view_own and prices:calculate. Decimal amounts are exact; unresolved tax is null rather than zero. Firm quotes bind buyer, seller, selection, currency, price revision, digest and expiry; a verified indicative quote is not commitment authority. Price decisions are immutable; never silently substitute a new price. Pricing owns price computation, not charge or agreement acceptance. |
 | [billing CONTRACT](https://github.com/nuxt-layers/billing/blob/master/CONTRACT.md): `charge-assessment` (conditional), `charge-lifecycle` (conditional) | Target 1 | Charge assessment/lifecycle and receiveEvidence; pin Subscription accepted agreement/period and single initiator, consume charge/reversal/adjustment facts independently.  Free mode remains available; no unsupported charge or activation. Free mode remains available; affected paid effects pending/refused. |
-| [payment-gateway CONTRACT](https://github.com/nuxt-layers/payment-gateway/blob/master/CONTRACT.md): `payment-initiation` (conditional), `payment-reconciliation` (conditional), `payment-refund` (conditional) | Unpublished / incomplete | Conceptual payment-initiation/reconciliation/refund, provider verifies mandate; current documented Booking verification facet insufficient. Booking verification facet only; initiation, recurring mandates/refunds and Subscription collection scope unpublished No payment-backed collection mode without provider. No payment-backed activation from unverified evidence. No unsupported refund; preserve and qualify remedy obligation. |
+| [payment-gateway CONTRACT](https://github.com/nuxt-layers/payment-gateway/blob/master/CONTRACT.md): `payment-initiation` (conditional), `payment-reconciliation` (conditional), `payment-refund` (conditional) | Target facet 1 (owner PR) | SubscriptionPaymentGatewayFacetV1.Service: Requires initiate, view (or scoped own pay), manage_mandate or own pay, refund, reconcile as applicable. Single authorised initiator per charge; independently verify Billing/other owner's exact collection authority, amount, payer, merchant, expiry, action and operation key. Mandate setup is separate provider-owned workflow; only current, qualified recurring mandate evidence permits reuse. Authorisation is not capture; verified refund movement is separate from original capture. Unknown blocks blind repeat; reconcile original identity. |
 | [accounting CONTRACT](https://github.com/nuxt-layers/accounting/blob/master/CONTRACT.md): `bank-reconciliation` (conditional), `authority-reconciliation` (conditional) | Target 1 | Bank and authority reconciliation; only verified receipt/credit evidence, not invoice or journal existence.  No unsupported offline confirmation. No unsupported credit/offline arrangement. |
-| [invoice design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/invoice/capability-record.md): `document-settlement-status` (conditional) | Unpublished / incomplete | Qualified document reference  No document-linked workflow or inferred payment. |
-| [checkout design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/checkout/capability-record.md): `purchase-confirmation` (conditional), `checkout-result` (conditional) | Unpublished / incomplete | Qualified purchase evidence; Qualified checkout result  Native enrolment without checkout only if its prerequisites are independently supported. No inference from an interrupted checkout. |
-| [order CONTRACT](https://github.com/nuxt-layers/order/blob/master/CONTRACT.md): `order-acceptance` (conditional) | Unpublished / incomplete | Conceptual order-acceptance, qualified accepted purchase; Booking read-back cannot prove Subscription acceptance. Booking obligation read-back facet only; accepted Subscription purchase evidence requires owner reconciliation No order-driven enrolment without acceptance. |
-| [product design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/product/capability-record.md): `product-query` (conditional) | Unpublished / incomplete | Qualified product/tier reference  Only independent free plan definitions when no product prerequisite exists. |
-| [membership design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/membership/capability-record.md): `membership-standing` (conditional) | Unpublished / incomplete | Qualified scheme standing  No membership-conditioned eligibility. |
-| [integrations CONTRACT](https://github.com/nuxt-layers/integrations/blob/master/CONTRACT.md): `provider-operation` (conditional), `callback-intake` (conditional), `synchronisation` (conditional) | Unpublished / incomplete | Conceptual provider-operation/callback-intake/synchronisation, exact authority/version and verified read-back; no direct SDK. Booking and Privacy facets only; external recurring authority, verified snapshots/renewal and migration binding unpublished External mode disabled. External mode disabled. External mode disabled. |
+| [invoice CONTRACT](https://github.com/nuxt-layers/invoice/blob/master/CONTRACT.md): `document-settlement-status` (conditional) | Target facet 1 (owner PR) | SubscriptionInvoiceFacetV1.Service: Requires invoice.document:read and exact document/party scope. The derived settlement projection is not proof of receipt, charge authorisation, refund or accounting recognition; underlying independently verified financial facts remain authoritative. Unknown balances are null, not zero. |
+| [checkout CONTRACT](https://github.com/nuxt-layers/checkout/blob/master/CONTRACT.md): `purchase-confirmation` (conditional), `checkout-result` (conditional) | Target facet 1 (owner PR) | SubscriptionCheckoutFacetV1.Service: Requires session.read or attempt.read respectively. Read-only evidence; never start a checkout or repeat a purchase during Subscription enrolment. Match exact confirmation digest and accepted line; an accepted attempt is not automatically an accepted order, payment or provision. Pending/unknown results are reconciled via Checkout's own original attempt. |
+| [order CONTRACT](https://github.com/nuxt-layers/order/blob/master/CONTRACT.md): `order-acceptance` (conditional) | Target facet 1 (owner PR) | SubscriptionOrderFacetV1.Service: Requires order.read. Read exact acceptance and current line/quantity enforceability, buyer, seller and confirmation; match the subscription terms separately, and preserve pinned historical acceptance. Closed is not proof of payment or entitlement. Pending amendment/cancellation and unresolved evidence cannot authorise conflicting enrolment; order owner retains commercial obligation and remedy. |
+| [product CONTRACT](https://github.com/nuxt-layers/product/blob/master/CONTRACT.md): `product-query` (conditional) | Target facet 1 (owner PR) | SubscriptionProductFacetV1.Service: At most 200 selections; results in input order. Requires items:view except authorised public catalogue facts; never disclose restricted descriptors or holds to public callers. Pin exact product revision/configuration and permitted unit; unusable or unknown selection cannot be sold. No price, agreement or entitlement inference. |
+| [membership design](https://github.com/nuxt-layers/architecture/blob/master/docs/capabilities/membership/capability-record.md): `membership-standing` (conditional) | Conceptual v1; no repository published | Owner conceptual projection SubscriptionMembershipFacetV1.Service; mode remains disabled until a qualified provider is admitted. |
+| [integrations CONTRACT](https://github.com/nuxt-layers/integrations/blob/master/CONTRACT.md): `provider-operation` (conditional), `callback-intake` (conditional), `synchronisation` (conditional) | Target facet 1 (owner PR) | SubscriptionIntegrationsFacetV1.Service: connection.view, integration.use plus domain action, attempt.view/manage, sync.view and bound evidence.receive respectively. Only registered schema, selected authority epoch, permitted remote account and explicit operation capability; payload and evidence data must conform to that independently published operation schema, never arbitrary SDK invocation. Verified callbacks or read-back are durable scoped evidence, not local agreement decisions. Unknown authority/outcome, stale observation or mapping conflict blocks affected effect; no second writer. Reconcile existing attempts, then acknowledgement; bounded sync checkpoint and authenticated owner origin. |
 | [workflow CONTRACT](https://github.com/nuxt-layers/workflow/blob/master/CONTRACT.md): `procedure-requirement-evidence` (conditional), `approval-outcome` (conditional), `approval-case` (conditional) | Target 1 | requestApproval and getOutcome; bind exact source request, action, expected revision, approved digest, participant, route and current completion. Existing procedure target facets are published, but Subscription exact legal/Policy binding and case operation compatibility require joint verification Direct authorised execution only where binding procedure confirmed absent; affected procedure-required operation refused. No procedure-required operation without confirmed evidence. No mandatory case without a compatible provider; affected procedure-required operation cannot commit. |
 | [storage CONTRACT](https://github.com/nuxt-layers/storage/blob/master/CONTRACT.md): `quota-admission` (conditional), `storage-usage` (conditional) | Target 2 | StorageService resource admission and usage, not commercial ownership; preserve existing resolveStorageAllowance facet and pass allowance as independently qualified fact. Storage commercial allowance facet retained; enforce resource admissions through Storage's contract; verify all scope/quantity/currentness and source usage mapping Do not advertise enforceable storage quota without compatible enforcement. Allowance remains qualified; actual usage unavailable. |
-| [search design](https://github.com/nuxt-layers/architecture/blob/master/docs/services/search/services-record.md): `source-registration` (conditional), `index-projection` (conditional) | Unpublished / incomplete | Authorised discovery registration; Qualified derived projection  Native queries remain available. Native queries remain available. |
+| [search CONTRACT](https://github.com/nuxt-layers/search/blob/master/CONTRACT.md): `source-registration` (conditional), `index-projection` (conditional) | Target facet 1 (owner PR) | SubscriptionSearchFacetV1.Service: Registration requires search.sources:register, ingestion search.ingestion:apply and authenticated registered origin; receipt read search.receipts:view or original authorised service. Only approved minimised public/authorised plan fields, never subscriber terms or personal entitlements. Apply monotonic revisions and withdrawal; verify current owner visibility at reading. Accepted custody is not applied/serving. On outage native authorised queries remain available. |
 | [observability CONTRACT](https://github.com/nuxt-layers/observability/blob/master/CONTRACT.md): `signal-intake` (conditional) | Target 1 | Registered bounded signals; no protected content and no domain authority.  Native operational status remains available. |
 | [caching CONTRACT](https://github.com/nuxt-layers/caching/blob/master/CONTRACT.md): `cache-read` (conditional), `cache-write` (conditional), `cache-invalidation` (conditional) | Target 1 | cacheFor handle lookup/read through/store/invalidate; public immutable plan only; bypass on unknown currentness.  Use authorised source query. Use authorised source query. Bypass cache. |
 | [theme-manager CONTRACT](https://github.com/nuxt-layers/theme-manager/blob/master/CONTRACT.md): `effective-theme` (conditional) | Unpublished / incomplete | Use existing host effective semantic theme, no Theme Manager changes. Current host/presentation contract, no versioned effective-theme compatibility assertion established Presentation disabled; headless remains. |
@@ -285,7 +285,306 @@ The following are source-owned interfaces, not new provider APIs or import edges
 | [cryptographic CONTRACT](https://github.com/nuxt-layers/cryptographic/blob/master/CONTRACT.md): `content-digests` (conditional), `cryptographic-profiles` (conditional) | Target 1 | generateDigest; approved content-digest/profile, authorised scope and exact operation binding; no local hash for evidence.  Required procedure binding unavailable; no case or affected commitment. Required procedure binding unavailable; no case or affected commitment. |
 | [policy CONTRACT](https://github.com/nuxt-layers/policy/blob/master/CONTRACT.md): `policy-definition-intake` (conditional), `policy-evaluation` (conditional) | Target 1 | registerDefinitions, resolvePolicy, evaluatePolicy; independently current supplied facts; distinguish verified no-policy from unavailable.  No affected operation requiring policy may execute without qualified policy evidence. Confirmed absence permits direct authorised operation; unknown refuses. |
 
-Policy evaluation and definition intake are explicit in the approved Subscription design §5 but absent from its conceptual descriptor; the Policy catalogue now provides both registered identifiers. This target manifest declares the actual conditional obligation, pending authoritative descriptor/index reconciliation and owner approval. No new policy interface or behaviour is created. Reporting is a downstream authorised source consumer, not a prerequisite. Booking and Storage existing target facets are preserved; neither establishes operational acceptance. Product, Pricing, Party, Invoice, Checkout, Membership and Search have no retrievable root public contract; they require provider publication. Payment Gateway, Order, Integrations and Notifications require broader compatible facets. Theme Manager, UI and Help require selected presentation binding compatibility confirmation; no changes proposed to Theme Manager. All target versions remain subject to provider qualification; no reverse mandatory call, private import or synchronous mutual dependency.
+Policy definition intake and evaluation are registered in the authoritative Subscription descriptor and index by architecture PR #225 (merged). Reporting is a downstream authorised source consumer, not a prerequisite. Booking and Storage compatibility facets remain unchanged. The eleven owner projections below reconcile previously missing or insufficient target interfaces; they do not qualify an unimplemented provider or supersede the owning artefact's other public operations. Membership remains conceptual-only because its repository is not published; a compatible substitute may be developed from its conceptual record, but production admission requires a published, qualified owner binding. Theme Manager remains untouched: its current public contract explicitly identifies incomplete host composition; only enable presentation when the host has separately qualified its published effective-theme boundary. UI's bounded target component compatibility is 1; Help's resource contributions are usable at a pinned reviewed revision without asserting an unpublished version. No reverse mandatory dependency, private import or synchronous mutual dependency.
+
+### Normative provider projections
+
+The following structural types reproduce the owning Subscription consumption facets; the owner contract or conceptual record is authoritative. All contexts are trusted, verified server-side, and checked against the exact caller and resource scope. The types are composition projections, not new HTTP APIs. Independent mocks implement the same verification outcomes and command idempotency; no production bypass. Each owner projection is version 1, limited to its listed capability interfaces. The externally registered operation payloads must additionally meet their selected provider schemas; arbitrary JSON is not authority.
+
+#### party
+
+```ts
+export namespace SubscriptionPartyFacetV1 {
+export type Instant = string
+export type Decimal = string
+export type Scope = {installationId:string;authorityDomain:'installation'|'application'} & (
+ {scopeKind:'installation-system';tenantId?:never;ownerGroupId?:never} |
+ {scopeKind:'tenant';tenantId:string;ownerGroupId?:never} |
+ {scopeKind:'group'|'personal-tenant';tenantId:string;ownerGroupId:string} |
+ {scopeKind:'personal-installation';tenantId?:never;ownerGroupId:string})
+export interface Ref {owner:string;type:string;id:string;scope:Scope;revision?:string}
+export interface Context {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:Instant}
+export type Result<T> = {status:'verified';value:T;revision:string;observedAt:Instant;validUntil:Instant} | {status:'refused'|'unknown'|'unavailable';code:string}
+export type CommandResult<T> = {status:'committed';value:T;receipt:Ref;revision:string} | {status:'pending'|'unknown';operation:Ref;code:string} | {status:'rejected';code:string}
+export interface PartyFact { party:Ref; kind:'person'|'organisation'; usable:boolean; reasons:readonly string[] }
+export interface Representation { principal:Ref; representative:Ref; action:string; resource:Ref; mandate:Ref|null; permitted:boolean; reasons:readonly string[] }
+export interface Service {
+ getParty(ctx:Context,input:{party:Ref;asOf:Instant;knownAt?:Instant}):Promise<Result<PartyFact>>
+ checkRepresentation(ctx:Context,input:{principal:Ref;representative:Ref;action:string;resource:Ref;asOf:Instant}):Promise<Result<Representation>>
+}
+}
+```
+
+Read permitted party facts only; no identity authentication or authorisation substitution. Representation must bind the exact representative, principal, scope, action and resource, effective interval and current mandate revision. A verified negative is distinct from unknown; direct action still needs independently qualified authority. Use records:view and representations:view; never return restricted-details without its separate permission.
+
+#### pricing
+
+```ts
+export namespace SubscriptionPricingFacetV1 {
+export type Instant = string
+export type Decimal = string
+export type Scope = {installationId:string;authorityDomain:'installation'|'application'} & (
+ {scopeKind:'installation-system';tenantId?:never;ownerGroupId?:never} |
+ {scopeKind:'tenant';tenantId:string;ownerGroupId?:never} |
+ {scopeKind:'group'|'personal-tenant';tenantId:string;ownerGroupId:string} |
+ {scopeKind:'personal-installation';tenantId?:never;ownerGroupId:string})
+export interface Ref {owner:string;type:string;id:string;scope:Scope;revision?:string}
+export interface Context {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:Instant}
+export type Result<T> = {status:'verified';value:T;revision:string;observedAt:Instant;validUntil:Instant} | {status:'refused'|'unknown'|'unavailable';code:string}
+export type CommandResult<T> = {status:'committed';value:T;receipt:Ref;revision:string} | {status:'pending'|'unknown';operation:Ref;code:string} | {status:'rejected';code:string}
+export interface Line { lineId:string; item:Ref; quantity:Decimal; unit:string; net:Decimal; tax:Decimal|null; gross:Decimal|null; currency:string }
+export interface Quote { quote:Ref; kind:'indicative'|'firm'; digest:string; buyer:Ref; seller:Ref; lines:readonly Line[]; expiresAt:Instant; priceRevision:Ref }
+export interface Decision { decision:Ref; priceRevision:Ref; lines:readonly Line[] }
+export interface Calculation { buyer:Ref; seller:Ref; lines:readonly {lineId:string;item:Ref;quantity:Decimal;unit:string}[]; currency:string; codes:readonly string[]; priceRevision?:Ref }
+export interface Service {
+ issueQuote(ctx:Context,input:Calculation & {kind:'indicative'|'firm';operationKey:string;supersedes?:Ref}):Promise<CommandResult<Quote>>
+ getQuote(ctx:Context,input:{quote:Ref}):Promise<Result<Quote>>
+ verifyQuote(ctx:Context,input:{quote:Ref;digest:string;buyer:Ref;seller:Ref}):Promise<Result<{valid:boolean;reasons:readonly string[];quote:Quote}>>
+ recordPriceDecision(ctx:Context,input:Calculation & {operationKey:string}):Promise<CommandResult<Decision>>
+ getPriceDecision(ctx:Context,input:{decision:Ref}):Promise<Result<Decision>>
+}
+}
+```
+
+Use quotes:issue (firm additionally quotes:issue_firm), quotes:view or quotes:view_own and prices:calculate. Decimal amounts are exact; unresolved tax is null rather than zero. Firm quotes bind buyer, seller, selection, currency, price revision, digest and expiry; a verified indicative quote is not commitment authority. Price decisions are immutable; never silently substitute a new price. Pricing owns price computation, not charge or agreement acceptance.
+
+#### invoice
+
+```ts
+export namespace SubscriptionInvoiceFacetV1 {
+export type Instant = string
+export type Decimal = string
+export type Scope = {installationId:string;authorityDomain:'installation'|'application'} & (
+ {scopeKind:'installation-system';tenantId?:never;ownerGroupId?:never} |
+ {scopeKind:'tenant';tenantId:string;ownerGroupId?:never} |
+ {scopeKind:'group'|'personal-tenant';tenantId:string;ownerGroupId:string} |
+ {scopeKind:'personal-installation';tenantId?:never;ownerGroupId:string})
+export interface Ref {owner:string;type:string;id:string;scope:Scope;revision?:string}
+export interface Context {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:Instant}
+export type Result<T> = {status:'verified';value:T;revision:string;observedAt:Instant;validUntil:Instant} | {status:'refused'|'unknown'|'unavailable';code:string}
+export type CommandResult<T> = {status:'committed';value:T;receipt:Ref;revision:string} | {status:'pending'|'unknown';operation:Ref;code:string} | {status:'rejected';code:string}
+export interface Settlement { document:Ref; creditor:Ref; debtor:Ref; currency:string; documentTotal:Decimal; settled:Decimal|null; remaining:Decimal|null; state:'unsettled'|'partial'|'settled'|'unknown'; evidence:readonly Ref[] }
+export interface Service { getSettlement(ctx:Context,input:{document:Ref;asOf?:Instant}):Promise<Result<Settlement>> }
+}
+```
+
+Requires invoice.document:read and exact document/party scope. The derived settlement projection is not proof of receipt, charge authorisation, refund or accounting recognition; underlying independently verified financial facts remain authoritative. Unknown balances are null, not zero.
+
+#### checkout
+
+```ts
+export namespace SubscriptionCheckoutFacetV1 {
+export type Instant = string
+export type Decimal = string
+export type Scope = {installationId:string;authorityDomain:'installation'|'application'} & (
+ {scopeKind:'installation-system';tenantId?:never;ownerGroupId?:never} |
+ {scopeKind:'tenant';tenantId:string;ownerGroupId?:never} |
+ {scopeKind:'group'|'personal-tenant';tenantId:string;ownerGroupId:string} |
+ {scopeKind:'personal-installation';tenantId?:never;ownerGroupId:string})
+export interface Ref {owner:string;type:string;id:string;scope:Scope;revision?:string}
+export interface Context {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:Instant}
+export type Result<T> = {status:'verified';value:T;revision:string;observedAt:Instant;validUntil:Instant} | {status:'refused'|'unknown'|'unavailable';code:string}
+export type CommandResult<T> = {status:'committed';value:T;receipt:Ref;revision:string} | {status:'pending'|'unknown';operation:Ref;code:string} | {status:'rejected';code:string}
+export interface Confirmation { session:Ref; confirmation:Ref; buyer:Ref; seller:Ref; termsDigest:string; confirmedAt:Instant; lines:readonly {lineId:string;item:Ref;quote:Ref;quantity:Decimal;unit:string}[] }
+export interface Session { session:Ref; confirmation:Confirmation|null; attempt:Ref|null; state:'unconfirmed'|'confirmed'|'expired'|'unknown' }
+export interface Attempt { attempt:Ref; session:Ref; confirmation:Ref; lines:readonly {lineId:string;state:'accepted'|'rejected'|'pending'|'unknown';order:Ref|null;receipt:Ref|null}[] }
+export interface Service { getSession(ctx:Context,input:{session:Ref}):Promise<Result<Session>>; getAttempt(ctx:Context,input:{attempt:Ref}):Promise<Result<Attempt>> }
+}
+```
+
+Requires session.read or attempt.read respectively. Read-only evidence; never start a checkout or repeat a purchase during Subscription enrolment. Match exact confirmation digest and accepted line; an accepted attempt is not automatically an accepted order, payment or provision. Pending/unknown results are reconciled via Checkout's own original attempt.
+
+#### product
+
+```ts
+export namespace SubscriptionProductFacetV1 {
+export type Instant = string
+export type Decimal = string
+export type Scope = {installationId:string;authorityDomain:'installation'|'application'} & (
+ {scopeKind:'installation-system';tenantId?:never;ownerGroupId?:never} |
+ {scopeKind:'tenant';tenantId:string;ownerGroupId?:never} |
+ {scopeKind:'group'|'personal-tenant';tenantId:string;ownerGroupId:string} |
+ {scopeKind:'personal-installation';tenantId?:never;ownerGroupId:string})
+export interface Ref {owner:string;type:string;id:string;scope:Scope;revision?:string}
+export interface Context {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:Instant}
+export type Result<T> = {status:'verified';value:T;revision:string;observedAt:Instant;validUntil:Instant} | {status:'refused'|'unknown'|'unavailable';code:string}
+export type CommandResult<T> = {status:'committed';value:T;receipt:Ref;revision:string} | {status:'pending'|'unknown';operation:Ref;code:string} | {status:'rejected';code:string}
+export interface Selection { item:Ref; selections:Readonly<Record<string,string>>; quantity:Decimal; unit:string; purpose:string }
+export interface ValidatedSelection { usable:boolean; reasons:readonly string[]; pinned:Ref|null; configurationKey:string|null; unit:string; increment:Decimal; tracking:string|null; holds:readonly string[] }
+export interface Service {
+ validateSelection(ctx:Context,input:{selections:readonly Selection[]}):Promise<Result<readonly ValidatedSelection[]>>
+ evaluateConfiguration(ctx:Context,input:{item:Ref;selections:Readonly<Record<string,string>>}):Promise<Result<{allowed:Readonly<Record<string,readonly string[]>>;errors:readonly string[];configurationKey:string|null}>>
+}
+}
+```
+
+At most 200 selections; results in input order. Requires items:view except authorised public catalogue facts; never disclose restricted descriptors or holds to public callers. Pin exact product revision/configuration and permitted unit; unusable or unknown selection cannot be sold. No price, agreement or entitlement inference.
+
+#### membership
+
+```ts
+export namespace SubscriptionMembershipFacetV1 {
+export type Instant = string
+export type Decimal = string
+export type Scope = {installationId:string;authorityDomain:'installation'|'application'} & (
+ {scopeKind:'installation-system';tenantId?:never;ownerGroupId?:never} |
+ {scopeKind:'tenant';tenantId:string;ownerGroupId?:never} |
+ {scopeKind:'group'|'personal-tenant';tenantId:string;ownerGroupId:string} |
+ {scopeKind:'personal-installation';tenantId?:never;ownerGroupId:string})
+export interface Ref {owner:string;type:string;id:string;scope:Scope;revision?:string}
+export interface Context {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:Instant}
+export type Result<T> = {status:'verified';value:T;revision:string;observedAt:Instant;validUntil:Instant} | {status:'refused'|'unknown'|'unavailable';code:string}
+export type CommandResult<T> = {status:'committed';value:T;receipt:Ref;revision:string} | {status:'pending'|'unknown';operation:Ref;code:string} | {status:'rejected';code:string}
+export interface Standing { subject:Ref; scheme:Ref; term:Ref|null; action:string|null; state:'eligible'|'ineligible'|'unknown'; reasons:readonly string[]; evidence:readonly Ref[] }
+export interface Service { getStanding(ctx:Context,input:{subject:Ref;scheme:Ref;term?:Ref;action?:string;asOf?:Instant}):Promise<Result<Standing>> }
+}
+```
+
+Requires standing.read or self.read, exact subject/scheme/term/action and scope. Standing is a qualified eligibility fact, never Subscription entitlement or security permission. Expired, held, unverified, or unknown facts never establish eligibility. No reverse mandatory dependency. This defines the conceptual consumption projection; no repository or released implementation is implied.
+
+#### search
+
+```ts
+export namespace SubscriptionSearchFacetV1 {
+export type Instant = string
+export type Decimal = string
+export type Scope = {installationId:string;authorityDomain:'installation'|'application'} & (
+ {scopeKind:'installation-system';tenantId?:never;ownerGroupId?:never} |
+ {scopeKind:'tenant';tenantId:string;ownerGroupId?:never} |
+ {scopeKind:'group'|'personal-tenant';tenantId:string;ownerGroupId:string} |
+ {scopeKind:'personal-installation';tenantId?:never;ownerGroupId:string})
+export interface Ref {owner:string;type:string;id:string;scope:Scope;revision?:string}
+export interface Context {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:Instant}
+export type Result<T> = {status:'verified';value:T;revision:string;observedAt:Instant;validUntil:Instant} | {status:'refused'|'unknown'|'unavailable';code:string}
+export type CommandResult<T> = {status:'committed';value:T;receipt:Ref;revision:string} | {status:'pending'|'unknown';operation:Ref;code:string} | {status:'rejected';code:string}
+export interface Source { source:Ref; schemaVersion:string; owner:string; mappingRevision:string; disclosureAuthority:Ref; withdrawalAuthority:Ref }
+export interface Projection { resource:Ref; revision:string; kind:'upsert'|'withdraw'; eventId:string; schemaVersion:string; data:Readonly<Record<string,string|boolean|number|null>> }
+export interface Receipt { receipt:Ref; state:'accepted'|'applied'|'rejected'|'uncertain'; resource?:Ref; revision?:string }
+export interface Service {
+ registerSource(ctx:Context,input:{source:Source;operationKey:string;expectedRevision?:string}):Promise<CommandResult<Receipt>>
+ applyChange(ctx:Context,input:{source:Ref;change:Projection}):Promise<CommandResult<Receipt>>
+ applySnapshot(ctx:Context,input:{source:Ref;snapshot:string;watermark:string;projections:readonly Projection[];continuation:string|null}):Promise<CommandResult<Receipt>>
+ getReceipt(ctx:Context,input:{receipt:Ref}):Promise<Result<Receipt>>
+}
+}
+```
+
+Registration requires search.sources:register, ingestion search.ingestion:apply and authenticated registered origin; receipt read search.receipts:view or original authorised service. Only approved minimised public/authorised plan fields, never subscriber terms or personal entitlements. Apply monotonic revisions and withdrawal; verify current owner visibility at reading. Accepted custody is not applied/serving. On outage native authorised queries remain available.
+
+#### payment-gateway
+
+```ts
+export namespace SubscriptionPaymentGatewayFacetV1 {
+export type Instant = string
+export type Decimal = string
+export type Scope = {installationId:string;authorityDomain:'installation'|'application'} & (
+ {scopeKind:'installation-system';tenantId?:never;ownerGroupId?:never} |
+ {scopeKind:'tenant';tenantId:string;ownerGroupId?:never} |
+ {scopeKind:'group'|'personal-tenant';tenantId:string;ownerGroupId:string} |
+ {scopeKind:'personal-installation';tenantId?:never;ownerGroupId:string})
+export interface Ref {owner:string;type:string;id:string;scope:Scope;revision?:string}
+export interface Context {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:Instant}
+export type Result<T> = {status:'verified';value:T;revision:string;observedAt:Instant;validUntil:Instant} | {status:'refused'|'unknown'|'unavailable';code:string}
+export type CommandResult<T> = {status:'committed';value:T;receipt:Ref;revision:string} | {status:'pending'|'unknown';operation:Ref;code:string} | {status:'rejected';code:string}
+export interface Money { amount:Decimal; currency:string }
+export interface Mandate { mandate:Ref; payer:Ref; merchant:Ref; status:'active'|'inactive'|'unknown'; limit:Money|null; expiresAt:Instant|null; recurring:boolean }
+export interface Payment { payment:Ref; authority:Ref; payer:Ref; merchant:Ref; amount:Money; state:'pending'|'authorised'|'captured'|'declined'|'cancelled'|'refunded'|'unknown'; movements:readonly {movement:Ref;kind:'capture'|'refund'|'reversal';amount:Money;verifiedAt:Instant}[] }
+export interface Service {
+ requestPayment(ctx:Context,input:{operationKey:string;authority:Ref;payer:Ref;merchant:Ref;amount:Money;mandate?:Ref;procedure?:Ref}):Promise<CommandResult<Payment>>
+ getPayment(ctx:Context,input:{payment:Ref}):Promise<Result<Payment>>
+ getMandate(ctx:Context,input:{mandate:Ref}):Promise<Result<Mandate>>
+ refund(ctx:Context,input:{operationKey:string;payment:Ref;authority:Ref;amount:Money;reason:string;expectedRevision:string;capture?:Ref}):Promise<CommandResult<Payment>>
+ reconcile(ctx:Context,input:{operationKey:string;payment:Ref;reason:string}):Promise<CommandResult<{job:Ref}>>
+}
+}
+```
+
+Requires initiate, view (or scoped own pay), manage_mandate or own pay, refund, reconcile as applicable. Single authorised initiator per charge; independently verify Billing/other owner's exact collection authority, amount, payer, merchant, expiry, action and operation key. Mandate setup is separate provider-owned workflow; only current, qualified recurring mandate evidence permits reuse. Authorisation is not capture; verified refund movement is separate from original capture. Unknown blocks blind repeat; reconcile original identity.
+
+#### order
+
+```ts
+export namespace SubscriptionOrderFacetV1 {
+export type Instant = string
+export type Decimal = string
+export type Scope = {installationId:string;authorityDomain:'installation'|'application'} & (
+ {scopeKind:'installation-system';tenantId?:never;ownerGroupId?:never} |
+ {scopeKind:'tenant';tenantId:string;ownerGroupId?:never} |
+ {scopeKind:'group'|'personal-tenant';tenantId:string;ownerGroupId:string} |
+ {scopeKind:'personal-installation';tenantId?:never;ownerGroupId:string})
+export interface Ref {owner:string;type:string;id:string;scope:Scope;revision?:string}
+export interface Context {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:Instant}
+export type Result<T> = {status:'verified';value:T;revision:string;observedAt:Instant;validUntil:Instant} | {status:'refused'|'unknown'|'unavailable';code:string}
+export type CommandResult<T> = {status:'committed';value:T;receipt:Ref;revision:string} | {status:'pending'|'unknown';operation:Ref;code:string} | {status:'rejected';code:string}
+export interface AcceptedLine { lineId:string; item:Ref; quantity:Decimal; unit:string; termsDigest:string; state:'accepted'|'cancelled'|'pending'|'unknown'; receipt:Ref|null }
+export interface Order { order:Ref; buyer:Ref; seller:Ref; confirmation:Ref; acceptance:Ref|null; lines:readonly AcceptedLine[]; state:'accepted'|'closed'|'unaccepted'|'cancelled'|'unknown' }
+export interface Service { getOrder(ctx:Context,input:{order:Ref;asOfRevision?:string}):Promise<Result<Order>> }
+}
+```
+
+Requires order.read. Read exact acceptance and current line/quantity enforceability, buyer, seller and confirmation; match the subscription terms separately, and preserve pinned historical acceptance. Closed is not proof of payment or entitlement. Pending amendment/cancellation and unresolved evidence cannot authorise conflicting enrolment; order owner retains commercial obligation and remedy.
+
+#### integrations
+
+```ts
+export namespace SubscriptionIntegrationsFacetV1 {
+export type Instant = string
+export type Decimal = string
+export type Scope = {installationId:string;authorityDomain:'installation'|'application'} & (
+ {scopeKind:'installation-system';tenantId?:never;ownerGroupId?:never} |
+ {scopeKind:'tenant';tenantId:string;ownerGroupId?:never} |
+ {scopeKind:'group'|'personal-tenant';tenantId:string;ownerGroupId:string} |
+ {scopeKind:'personal-installation';tenantId?:never;ownerGroupId:string})
+export interface Ref {owner:string;type:string;id:string;scope:Scope;revision?:string}
+export interface Context {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:Instant}
+export type Result<T> = {status:'verified';value:T;revision:string;observedAt:Instant;validUntil:Instant} | {status:'refused'|'unknown'|'unavailable';code:string}
+export type CommandResult<T> = {status:'committed';value:T;receipt:Ref;revision:string} | {status:'pending'|'unknown';operation:Ref;code:string} | {status:'rejected';code:string}
+export interface Capability { operation:string; schemaVersion:string; mappingRevision:string; authority:Ref; supported:boolean }
+export interface Intent { connection:Ref; operation:string; schemaVersion:string; mappingRevision:string; authority:Ref; domainResource:Ref; operationKey:string; payload:Readonly<Record<string,unknown>> }
+export interface Evidence { evidence:Ref; connection:Ref; remoteRef:string; remoteRevision:string; authority:Ref; schemaVersion:string; mappingRevision:string; observedAt:Instant; freshnessUntil:Instant; assurance:'provider-asserted'|'verified'|'unknown'; data:Readonly<Record<string,unknown>> }
+export interface Attempt { attempt:Ref; state:'pending'|'confirmed'|'rejected'|'unknown'; evidence:Evidence|null }
+export interface Service {
+ getOperationCapabilities(ctx:Context,input:{connection:Ref}):Promise<Result<readonly Capability[]>>
+ submitProviderOperation(ctx:Context,input:Intent):Promise<CommandResult<Attempt>>
+ getAttempt(ctx:Context,input:{attempt:Ref}):Promise<Result<Attempt>>
+ getReceipt(ctx:Context,input:{receipt:Ref}):Promise<Result<Evidence>>
+ reconcileAttempt(ctx:Context,input:{attempt:Ref;expectedRevision:string;reason:string;operationKey:string}):Promise<CommandResult<Attempt>>
+ getSyncStatus(ctx:Context,input:{sync:Ref}):Promise<Result<{sync:Ref;checkpoint:string|null;freshnessUntil:Instant|null;state:'current'|'pending'|'stale'|'unknown'}>>
+ acknowledgeEvidence(ctx:Context,input:{evidence:Ref;disposition:'accepted'|'rejected'|'conflict'}):Promise<CommandResult<{receipt:Ref}>>
+}
+}
+```
+
+connection.view, integration.use plus domain action, attempt.view/manage, sync.view and bound evidence.receive respectively. Only registered schema, selected authority epoch, permitted remote account and explicit operation capability; payload and evidence data must conform to that independently published operation schema, never arbitrary SDK invocation. Verified callbacks or read-back are durable scoped evidence, not local agreement decisions. Unknown authority/outcome, stale observation or mapping conflict blocks affected effect; no second writer. Reconcile existing attempts, then acknowledgement; bounded sync checkpoint and authenticated owner origin.
+
+#### notifications
+
+```ts
+export namespace SubscriptionNotificationsFacetV1 {
+export type Instant = string
+export type Decimal = string
+export type Scope = {installationId:string;authorityDomain:'installation'|'application'} & (
+ {scopeKind:'installation-system';tenantId?:never;ownerGroupId?:never} |
+ {scopeKind:'tenant';tenantId:string;ownerGroupId?:never} |
+ {scopeKind:'group'|'personal-tenant';tenantId:string;ownerGroupId:string} |
+ {scopeKind:'personal-installation';tenantId?:never;ownerGroupId:string})
+export interface Ref {owner:string;type:string;id:string;scope:Scope;revision?:string}
+export interface Context {scope:Scope;actor:Ref;authority:Ref;purpose:string;correlationId:string;deadline:Instant}
+export type Result<T> = {status:'verified';value:T;revision:string;observedAt:Instant;validUntil:Instant} | {status:'refused'|'unknown'|'unavailable';code:string}
+export type CommandResult<T> = {status:'committed';value:T;receipt:Ref;revision:string} | {status:'pending'|'unknown';operation:Ref;code:string} | {status:'rejected';code:string}
+export interface Instruction { noticeSource:Ref; recipient:Ref; purpose:string; template:Ref; contentRevision:Ref; locale:string; deadline:Instant; requiredMedium:string|null; operationKey:string; authority:Ref }
+export interface Custody { notice:Ref; state:'accepted'|'held'|'suppressed'; reason:string|null; acceptedAt:Instant }
+export interface Notice { notice:Ref; source:Ref; recipient:Ref; state:'queued'|'held'|'suppressed'|'sent'|'delivered'|'failed'|'expired'|'delivery-unknown'; deadline:Instant; evidence:readonly Ref[] }
+export interface Attempt { attempt:Ref; medium:string; state:'pending'|'sent'|'delivered'|'failed'|'unknown'; observedAt:Instant; evidence:Ref|null }
+export interface Service {
+ submitNotice(ctx:Context,input:Instruction):Promise<CommandResult<Custody>>
+ getNotice(ctx:Context,input:{notice:Ref}):Promise<Result<Notice>>
+ getAttempts(ctx:Context,input:{notice:Ref;cursor?:string}):Promise<Result<{items:readonly Attempt[];nextCursor:string|null}>>
+}
+}
+```
+
+Requires submit, status.read or scoped inbox.read, evidence.read. Subscription owns applicable notice requirement, lawful content, recipient authority and deadline; Notifications owns delivery and qualified evidence. Medium constraint is binding, no unauthorised fallback. Accepted custody, sent, delivered and proven human receipt are distinct; delivered alone does not establish legal receipt or a compliant durable medium. Unknown send must be reconciled, never blindly repeated; expired unsent work is not delivered.
 
 ## Client and server functions
 ## 3. Public interfaces
